@@ -169,18 +169,18 @@ def chart_category(data: ReportData, path: Path) -> Path:
 
 
 def chart_roas(data: ReportData, path: Path) -> Path:
-    """ROAS by paid channel vs. the blended average."""
+    """ROAS by paid channel vs. the paid-channel average (same benchmark as the insights)."""
     paid = data.channel.dropna(subset=["roas"]).sort_values("roas")
-    blended = data.kpis["roas"]
-    bar_colors = [MPL_SUCCESS if v >= blended else MPL_DANGER for v in paid["roas"]]
+    benchmark = data.kpis["paid_roas"]
+    bar_colors = [MPL_SUCCESS if v >= benchmark else MPL_DANGER for v in paid["roas"]]
     fig, ax = plt.subplots(figsize=(9.5, 3.0))
     bars = ax.bar(paid["channel"], paid["roas"], color=bar_colors, width=0.5)
 
-    # Reference line for the blended average, with its label anchored *inside*
-    # the axes on the left (axes-fraction x, data-coordinate y) so it can never
-    # overflow the right edge.
-    ax.axhline(blended, color=MPL_MUTED, ls="--", lw=1.2)
-    ax.text(0.012, blended, f"Blended average {blended:.1f}x",
+    # Reference line for the paid-channel average, with its label anchored
+    # *inside* the axes on the left (axes-fraction x, data-coordinate y) so it
+    # can never overflow the right edge.
+    ax.axhline(benchmark, color=MPL_MUTED, ls="--", lw=1.2)
+    ax.text(0.012, benchmark, f"Paid-channel average {benchmark:.1f}x",
             transform=ax.get_yaxis_transform(), va="bottom", ha="left",
             color=MPL_MUTED, fontsize=8.5)
 
@@ -270,7 +270,7 @@ def _styled_table(rows: list[list], col_widths: list[float],
 def _kpi_table(data: ReportData, st: dict) -> Table:
     """Executive-summary KPI table with period-over-period deltas."""
     k, pop = data.kpis, data.pop
-    header = ["Metric", "Value", "vs Prior Period"]
+    header = ["Metric", "Value (full period)", "2nd vs 1st Half"]
 
     def delta(metric: str) -> tuple[str, colors.Color | None]:
         change = pop[metric]["change"]

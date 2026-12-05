@@ -130,10 +130,14 @@ def chart_category_donut(data: ReportData) -> str:
 
 
 def chart_roas(data: ReportData) -> str:
-    """ROAS by paid channel, coloured by performance vs. the blended average."""
+    """ROAS by paid channel, coloured by performance vs. the paid-channel average.
+
+    The benchmark is the same ``paid_roas`` the insight engine uses, so a bar's
+    colour never contradicts the written recommendation.
+    """
     paid = data.channel.dropna(subset=["roas"]).sort_values("roas")
-    blended = data.kpis["roas"]
-    colors = [SUCCESS if v >= blended else DANGER for v in paid["roas"]]
+    benchmark = data.kpis["paid_roas"]
+    colors = [SUCCESS if v >= benchmark else DANGER for v in paid["roas"]]
 
     fig = go.Figure(
         go.Bar(
@@ -142,10 +146,10 @@ def chart_roas(data: ReportData) -> str:
             hovertemplate="%{x}<br>ROAS: %{y:.2f}x<extra></extra>",
         )
     )
-    # Reference line for the blended ROAS.
+    # Reference line for the paid-channel average ROAS.
     fig.add_hline(
-        y=blended, line_dash="dash", line_color=TEXT_COLOR,
-        annotation_text=f"Blended {blended:.1f}x",
+        y=benchmark, line_dash="dash", line_color=TEXT_COLOR,
+        annotation_text=f"Paid-channel avg {benchmark:.1f}x",
         annotation_position="top left",
     )
     fig.update_yaxes(title_text="ROAS (x)")
@@ -180,7 +184,7 @@ def _kpi_card(label: str, value: str, change: float | None = None) -> str:
         cls = "delta-up" if up else "delta-down"
         delta_html = (
             f'<div class="delta {cls}">{arrow} {fmt_pct(abs(change))}'
-            f'<span class="delta-note"> vs prior period</span></div>'
+            f'<span class="delta-note"> 2nd vs 1st half</span></div>'
         )
     return (
         '<div class="kpi-card">'

@@ -17,8 +17,9 @@ The data is intentionally crafted to look like a real store:
   something interesting to say (e.g. Meta Ads underperforms on ROAS while
   Email is highly efficient).
 
-Everything is driven by a fixed NumPy seed (42) so the generated numbers are
-fully reproducible from one run to the next.
+Everything is driven by a fixed NumPy seed (42) and a fixed default end date
+(``DEFAULT_END_DATE``), so the generated numbers are fully reproducible from
+one run to the next.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ import pandas as pd
 # --------------------------------------------------------------------------- #
 SEED = 42
 PERIOD_DAYS = 90
+DEFAULT_END_DATE = date(2026, 6, 20)  # last day of the 90-day window
 
 CHANNELS = ["Google Ads", "Meta Ads", "Organic Search", "Email", "Direct"]
 # Probability that any given order is attributed to a channel.
@@ -194,7 +196,10 @@ def generate(data_dir: str | Path = "data",
     Returns a mapping of logical name -> written file path.
     """
     rng = np.random.default_rng(SEED)
-    end_date = end_date or date.today()
+    # A fixed default end date (not ``date.today()``) keeps the output fully
+    # reproducible: the weekday seasonality depends on the calendar, so a
+    # moving window would change the numbers from one day to the next.
+    end_date = end_date or DEFAULT_END_DATE
     dates = _build_dates(end_date, days)
 
     orders = generate_orders(rng, dates)

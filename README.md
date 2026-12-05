@@ -20,24 +20,30 @@ which channels to scale, which to cut, and where the growth is coming from.
 
 | Deliverable | File | Highlights |
 |-------------|------|-----------|
-| Interactive dashboard | `output/dashboard.html` | KPI cards with up/down deltas, dark "Key Insights" panel, 5 interactive Plotly charts, fully responsive |
+| Interactive dashboard | `output/dashboard.html` | KPI cards with half-over-half deltas, dark "Key Insights" panel, 5 interactive Plotly charts, fully responsive |
 | PDF report | `output/report.pdf` | Cover band, executive KPI table, auto-insights, channel & category tables, embedded charts, page numbers |
 
 ### Key Insights engine
 
 The standout feature is the **automatic insight generator**. Instead of leaving
 the reader to interpret the charts, the pipeline inspects the metrics and writes
-recommendations such as:
+recommendations. These three are taken verbatim from the bundled demo report:
 
-> - *Google Ads is the most efficient paid channel at 4.8x ROAS — the strongest
+> - *Email is the most efficient paid channel at 7.8x ROAS -- the strongest
 >   candidate to scale budget into.*
-> - *Meta Ads is underperforming at 2.6x ROAS, below the blended average — a
->   candidate for budget reallocation toward higher-return channels.*
-> - *Beauty is the most profitable category at 62% gross margin — promoting it
+> - *Meta Ads is underperforming at 2.6x ROAS, below the 3.9x paid-channel
+>   average -- a candidate for budget reallocation toward higher-return channels.*
+> - *Beauty is the most profitable category at 61.8% gross margin -- promoting it
 >   more aggressively could lift blended profitability.*
 
 These sentences are generated dynamically from thresholds and comparisons, so
 the wording adapts to whatever the data actually shows.
+
+Paid channels are judged against the **paid-channel average ROAS** (revenue
+from paid channels ÷ ad spend), not the blended ROAS, which also counts free
+organic and direct sales and would make every paid channel look weak. The ROAS
+charts in both deliverables use the same benchmark, so a bar's colour always
+agrees with the written recommendation.
 
 ---
 
@@ -51,8 +57,11 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 # 2. install dependencies
 pip install -r requirements.txt
 
-# 3. run the full pipeline
+# 3. run the full pipeline (demo: generates synthetic data first)
 python main.py
+
+# ...or report on CSVs already in data/ (your own data)
+python main.py --skip-generate
 ```
 
 Then open `output/dashboard.html` in your browser and `output/report.pdf` in any
@@ -65,15 +74,18 @@ PDF viewer.
   E-COMMERCE AUTOMATED REPORTING PIPELINE
 ================================================================
 [12:00:01] Step 1/4  Generating synthetic e-commerce data
-  - orders.csv     : 3,900 orders (...)
+  - orders.csv     : 4,198 orders (2026-03-23 -> 2026-06-20)
   - ad_spend.csv   : 270 daily channel rows
 [12:00:01] Step 2/4  Computing KPIs and generating insights
-  - KPIs computed  : $0.7M revenue, 3,900 orders, 4.0x ROAS
-  - Insights       : 9 auto-generated statements
+  - KPIs computed  : $705.9K revenue, 4,198 orders, 6.3x ROAS
+  - Insights       : 10 auto-generated statements
 [12:00:02] Step 3/4  Building interactive HTML dashboard
-  - dashboard.html : ~4,700 KB (self-contained, offline-ready)
-[12:00:03] Step 4/4  Building professional PDF report
-  - report.pdf     : ~250 KB (4 pages)
+  - dashboard.html : 4,791 KB (self-contained, offline-ready)
+[12:00:02] Step 4/4  Building professional PDF report
+  - report.pdf     : 148 KB (4 pages)
+----------------------------------------------------------------
+[12:00:02] Done in 0.68s. Open your reports:
+...
 ================================================================
 ```
 
@@ -125,12 +137,13 @@ python build_dashboard.py   # rebuild only the dashboard
 
 **Headline KPIs:** total revenue, gross profit, net profit (after ad spend),
 total ad spend, orders, average order value (AOV), new-customer rate, blended
-ROAS, and gross margin.
+ROAS (total revenue ÷ total ad spend), paid-channel ROAS, and gross margin.
 
 **Analyses:**
 
-- **Period-over-period** — the second half of the window vs. the first half,
-  with % change on every key metric.
+- **Half-over-half** — the second half of the window vs. the first half, with %
+  change on the key metrics. KPI values cover the full period; the delta shown
+  beside them is this half-over-half change (labelled "2nd vs 1st half").
 - **Channel performance** — revenue, orders, AOV and ROAS per channel
   (Google Ads, Meta Ads, Organic Search, Email, Direct).
 - **Category breakdown** — revenue, gross profit and margin per category.
@@ -150,13 +163,17 @@ self-contained. The data is engineered to *look real*:
 - channels with deliberately different return profiles so the insight engine has
   meaningful findings to report.
 
-Everything is seeded (`numpy`, seed `42`) for fully reproducible output.
+Output is fully reproducible: the generator uses a fixed seed (`numpy`, seed
+`42`) and a fixed window ending on 2026-06-20 (`DEFAULT_END_DATE` in
+`generate_data.py`), so every run produces the same 4,198 orders and the same
+report. The window is fixed because weekday seasonality depends on the calendar
+— a window ending "today" would shift the numbers daily.
 
 **Swapping in real data:** replace the two CSVs in `data/` with your own
-`orders.csv` and `ad_spend.csv` (matching the column schema below), then run
-`python build_dashboard.py` and `python build_pdf.py` — no other code changes
-are required. Avoid `python main.py` here: its first step regenerates the
-synthetic data and would overwrite your CSVs.
+`orders.csv` and `ad_spend.csv` (matching the column schema below) and run
+`python main.py --skip-generate`. Without the flag, step 1 would overwrite your
+files with synthetic data. No code changes are required. Any channel that
+appears in `ad_spend.csv` is treated as a paid channel.
 
 | `orders.csv` | `ad_spend.csv` |
 |--------------|----------------|

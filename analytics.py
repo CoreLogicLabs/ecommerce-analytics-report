@@ -109,6 +109,13 @@ def compute_kpis(orders: pd.DataFrame, ad_spend: pd.DataFrame) -> dict:
     net_profit = gross_profit - total_ad_spend
     n_orders = len(orders)
 
+    # Paid-channel ROAS: revenue from channels that actually have ad spend,
+    # divided by that spend. This is the fair benchmark for judging an
+    # individual paid channel; blended ROAS is inflated by free organic and
+    # direct sales.
+    paid_mask = orders["channel"].isin(ad_spend["channel"].unique())
+    paid_revenue = orders.loc[paid_mask, "revenue"].sum()
+
     return {
         "total_revenue": total_revenue,
         "gross_profit": gross_profit,
@@ -119,6 +126,7 @@ def compute_kpis(orders: pd.DataFrame, ad_spend: pd.DataFrame) -> dict:
         "new_customer_rate": orders["new_customer"].mean() if n_orders else 0.0,
         # Blended ROAS: every revenue dollar against every ad dollar.
         "roas": total_revenue / total_ad_spend if total_ad_spend else 0.0,
+        "paid_roas": paid_revenue / total_ad_spend if total_ad_spend else 0.0,
         "gross_margin": gross_profit / total_revenue if total_revenue else 0.0,
     }
 
@@ -234,7 +242,8 @@ def generate_insights(kpis: dict,
                       category: pd.DataFrame,
                       country: pd.DataFrame) -> list[str]:
     """
-    Translate the numbers into a ranked list of plain-English insights.
+    Translate the numbers into an ordered list of plain-English insights
+    (trend, profitability, channels, categories, geography, customers, AOV).
 
     Each statement is generated from thresholds and comparisons so the wording
     adapts to whatever the data actually shows.
@@ -274,7 +283,7 @@ def generate_insights(kpis: dict,
     #    (not the blended ROAS, which is inflated by free organic/direct sales).
     paid = channel.dropna(subset=["roas"]).sort_values("roas", ascending=False)
     if len(paid) >= 2:
-        paid_benchmark = paid["revenue"].sum() / paid["spend"].sum()
+        paid_benchmark = kpis["paid_roas"]
         best, worst = paid.iloc[0], paid.iloc[-1]
         insights.append(
             f"{best['channel']} is the most efficient paid channel at "
@@ -349,7 +358,7 @@ def generate_insights(kpis: dict,
             f"Average order value {direction} {fmt_pct(abs(aov_change))} "
             f"half-over-half, with the period average at "
             f"{fmt_currency(kpis['aov'], 2)} -- "
-            f"{'supporting' if aov_change > 0 else 'pressuring'} margin."
+            f"{'a tailwind for revenue per order' if aov_change > 0 else 'worth reviewing bundling or upsell offers'}."
         )
 
     return insights
