@@ -21,7 +21,7 @@ which channels to scale, which to cut, and where the growth is coming from.
 | Deliverable | File | Highlights |
 |-------------|------|-----------|
 | Interactive dashboard | `output/dashboard.html` | KPI cards with half-over-half deltas, dark "Key Insights" panel, 5 interactive Plotly charts, fully responsive |
-| PDF report | `output/report.pdf` | Cover band, executive KPI table, auto-insights, channel & category tables, embedded charts, page numbers |
+| PDF report | `output/report.pdf` | Cover band, executive KPI table, auto-insights, all four charts on a single page, channel & category tables, page numbers |
 
 ### Key Insights engine
 
@@ -82,7 +82,7 @@ PDF viewer.
 [12:00:02] Step 3/4  Building interactive HTML dashboard
   - dashboard.html : 4,791 KB (self-contained, offline-ready)
 [12:00:02] Step 4/4  Building professional PDF report
-  - report.pdf     : 148 KB (4 pages)
+  - report.pdf     : 165 KB (3 pages)
 ----------------------------------------------------------------
 [12:00:02] Done in 0.68s. Open your reports:
 ...

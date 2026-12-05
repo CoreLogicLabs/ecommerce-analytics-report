@@ -21,6 +21,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # headless backend -- no display required
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -119,10 +120,17 @@ def _save(fig, path: Path) -> Path:
     return path
 
 
+def _chart_title(ax, text: str) -> None:
+    """Left-aligned bold chart title, shared by every PDF chart."""
+    ax.set_title(text, fontsize=11, fontweight="bold", color=MPL_INK,
+                 pad=8, loc="left")
+
+
 def chart_daily(data: ReportData, path: Path) -> Path:
     """Daily revenue with its 7-day moving average."""
     d = data.daily
-    fig, ax = plt.subplots(figsize=(9.5, 3.4))
+    fig, ax = plt.subplots(figsize=(9.5, 3.2))
+    _chart_title(ax, "Daily Revenue")
     ax.bar(d["date"], d["revenue"], color=MPL_PRIMARY, alpha=0.35, label="Daily revenue")
     ax.plot(d["date"], d["revenue_ma7"], color=MPL_PRIMARY, lw=2.4, label="7-day average")
     ax.set_ylabel("Revenue ($)")
@@ -131,40 +139,55 @@ def chart_daily(data: ReportData, path: Path) -> Path:
     ax.set_axisbelow(True)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
+    ax.yaxis.set_major_locator(MaxNLocator(steps=[1, 2, 5, 10]))
     ax.yaxis.set_major_formatter(lambda x, _: f"${x/1000:.0f}K")
     fig.autofmt_xdate()
     return _save(fig, path)
 
 
-def chart_channel(data: ReportData, path: Path) -> Path:
-    """Revenue by channel (horizontal bar)."""
+def _draw_channel(data: ReportData, ax) -> None:
+    """Revenue by channel (horizontal bar) on the given axes."""
     c = data.channel.sort_values("revenue")
-    fig, ax = plt.subplots(figsize=(4.6, 3.0))
+    _chart_title(ax, "Revenue by Channel")
     ax.barh(c["channel"], c["revenue"], color=MPL_PRIMARY)
     ax.set_xlabel("Revenue ($)")
     ax.grid(axis="x", color="#e5e7eb", lw=0.8)
     ax.set_axisbelow(True)
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
+    # Few ticks so the "$000K" labels never collide at half-page width.
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=4))
     ax.xaxis.set_major_formatter(lambda x, _: f"${x/1000:.0f}K")
-    return _save(fig, path)
 
 
-def chart_category(data: ReportData, path: Path) -> Path:
-    """Revenue share by category (donut)."""
+def _draw_category(data: ReportData, ax) -> None:
+    """Revenue share by category (donut) on the given axes."""
     c = data.category
-    fig, ax = plt.subplots(figsize=(4.6, 3.0))
-    wedges, _, autotexts = ax.pie(
+    _chart_title(ax, "Revenue Share by Category")
+    _, _, autotexts = ax.pie(
         c["revenue"], labels=c["category"], autopct="%1.0f%%",
         colors=MPL_PALETTE, startangle=90, pctdistance=0.78,
         wedgeprops=dict(width=0.42, edgecolor="white"),
-        textprops=dict(fontsize=8.5),
+        textprops=dict(fontsize=9),
     )
     for t in autotexts:
         t.set_color("white")
-        t.set_fontsize(8)
+        t.set_fontsize(8.5)
         t.set_fontweight("bold")
     ax.set(aspect="equal")
+
+
+def chart_channel_category(data: ReportData, path: Path) -> Path:
+    """Channel bar and category donut side by side in one figure.
+
+    Drawing both in a single figure gives them identical font scaling once
+    the image is placed on the page (two separate images shrink unevenly).
+    """
+    fig, (ax_ch, ax_cat) = plt.subplots(
+        1, 2, figsize=(9.5, 4.1), gridspec_kw=dict(width_ratios=[1.15, 1]))
+    _draw_channel(data, ax_ch)
+    _draw_category(data, ax_cat)
+    fig.tight_layout(w_pad=3)
     return _save(fig, path)
 
 
@@ -186,8 +209,7 @@ def chart_roas(data: ReportData, path: Path) -> Path:
 
     ax.bar_label(bars, fmt="%.1fx", padding=3, fontsize=9)
     ax.set_ylabel("ROAS (x)")
-    ax.set_title("Return on Ad Spend by Paid Channel", fontsize=11,
-                 fontweight="bold", color=MPL_INK, pad=8, loc="left")
+    _chart_title(ax, "Return on Ad Spend by Paid Channel")
     # Headroom so the tallest bar's label and the reference label aren't clipped.
     ax.set_ylim(0, paid["roas"].max() * 1.18)
     ax.grid(axis="y", color=MPL_GRID, lw=0.8)
@@ -385,23 +407,29 @@ def build(data: ReportData, output_path: str | Path = "output/report.pdf") -> Pa
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         img_daily = chart_daily(data, tmp / "daily.png")
-        img_channel = chart_channel(data, tmp / "channel.png")
-        img_category = chart_category(data, tmp / "category.png")
+        img_breakdown = chart_channel_category(data, tmp / "breakdown.png")
         img_roas = chart_roas(data, tmp / "roas.png")
 
-        # Each performance section is wrapped in KeepTogether so its heading,
-        # chart and table never split across a page boundary.
+        # All four charts share one page: the time series and ROAS span the
+        # full width, channel and category sit side by side in between.
+        charts_page = KeepTogether([
+            _section_bar("Performance Charts", st),
+            Spacer(1, 8),
+            _image(img_daily),
+            Spacer(1, 10),
+            _image(img_breakdown),
+            Spacer(1, 10),
+            _image(img_roas),
+        ])
+        # The detailed tables follow on their own page; each heading is kept
+        # with its table so neither splits across a page boundary.
         channel_block = KeepTogether([
             _section_bar("Channel Performance", st),
-            Spacer(1, 8),
-            _image(img_channel, width=CONTENT_WIDTH * 0.62),
             Spacer(1, 8),
             _channel_table(data, st),
         ])
         category_block = KeepTogether([
             _section_bar("Category Performance", st),
-            Spacer(1, 8),
-            _image(img_category, width=CONTENT_WIDTH * 0.62),
             Spacer(1, 8),
             _category_table(data, st),
         ])
@@ -418,11 +446,7 @@ def build(data: ReportData, output_path: str | Path = "output/report.pdf") -> Pa
             *_insights_list(data, st),
             PageBreak(),
 
-            _section_bar("Revenue Trend", st),
-            Spacer(1, 4),
-            _image(img_daily),
-            Spacer(1, 10),
-            _image(img_roas),
+            charts_page,
             PageBreak(),
 
             channel_block,
