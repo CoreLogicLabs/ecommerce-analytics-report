@@ -153,8 +153,10 @@ self-contained. The data is engineered to *look real*:
 Everything is seeded (`numpy`, seed `42`) for fully reproducible output.
 
 **Swapping in real data:** replace the two CSVs in `data/` with your own
-`orders.csv` and `ad_spend.csv` (matching the column schema below) and run
-`python analytics.py`-driven steps — no other code changes are required.
+`orders.csv` and `ad_spend.csv` (matching the column schema below), then run
+`python build_dashboard.py` and `python build_pdf.py` — no other code changes
+are required. Avoid `python main.py` here: its first step regenerates the
+synthetic data and would overwrite your CSVs.
 
 | `orders.csv` | `ad_spend.csv` |
 |--------------|----------------|
