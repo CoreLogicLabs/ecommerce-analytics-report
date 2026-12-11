@@ -272,9 +272,9 @@ def generate_insights(kpis: dict,
 
     # 2) Profitability headline.
     insights.append(
-        f"The store generated {fmt_compact_currency(kpis['net_profit'])} in net "
+        f"The store generated {fmt_compact_currency(kpis['net_profit'])} in "
         f"profit after {fmt_compact_currency(kpis['total_ad_spend'])} of ad "
-        f"spend, at a {fmt_pct(kpis['gross_margin'])} gross margin and a "
+        f"spend (gross profit minus ad spend), at a {fmt_pct(kpis['gross_margin'])} gross margin and a "
         f"blended ROAS of {kpis['roas']:.1f}x."
     )
 
@@ -315,11 +315,23 @@ def generate_insights(kpis: dict,
         f"({fmt_pct(top_cat['revenue_share'])} of sales)."
     )
     if best_margin_cat["category"] != top_cat["category"]:
-        insights.append(
-            f"{best_margin_cat['category']} is the most profitable category at "
-            f"{fmt_pct(best_margin_cat['margin'])} gross margin -- promoting it "
-            f"more aggressively could lift blended profitability."
-        )
+        top_profit_cat = category.sort_values("gross_profit", ascending=False).iloc[0]
+        if top_profit_cat["category"] != best_margin_cat["category"]:
+            insights.append(
+                f"{best_margin_cat['category']} has the highest gross margin at "
+                f"{fmt_pct(best_margin_cat['margin'])}, while "
+                f"{top_profit_cat['category']} earns the most gross profit "
+                f"({fmt_compact_currency(top_profit_cat['gross_profit'])}) -- "
+                f"growing {best_margin_cat['category']}'s volume could lift "
+                f"blended margin."
+            )
+        else:
+            insights.append(
+                f"{best_margin_cat['category']} has the highest gross margin at "
+                f"{fmt_pct(best_margin_cat['margin'])} and also earns the most "
+                f"gross profit -- promoting it more aggressively could lift "
+                f"blended profitability."
+            )
 
     # 6) Geographic concentration.
     top_country = country.iloc[0]

@@ -201,7 +201,7 @@ def _kpi_section(data: ReportData) -> str:
     cards = [
         _kpi_card("Total Revenue", fmt_compact_currency(k["total_revenue"]),
                   pop["total_revenue"]["change"]),
-        _kpi_card("Net Profit", fmt_compact_currency(k["net_profit"]),
+        _kpi_card("Profit After Ad Spend", fmt_compact_currency(k["net_profit"]),
                   pop["net_profit"]["change"]),
         _kpi_card("Orders", fmt_number(k["orders"]), pop["orders"]["change"]),
         _kpi_card("Avg Order Value", fmt_currency(k["aov"], 2),

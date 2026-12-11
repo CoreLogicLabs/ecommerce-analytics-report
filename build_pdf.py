@@ -302,7 +302,7 @@ def _kpi_table(data: ReportData, st: dict) -> Table:
     spec = [
         ("Total Revenue", fmt_currency(k["total_revenue"]), "total_revenue"),
         ("Gross Profit", fmt_currency(k["gross_profit"]), "gross_profit"),
-        ("Net Profit (after ad spend)", fmt_currency(k["net_profit"]), "net_profit"),
+        ("Profit after ad spend", fmt_currency(k["net_profit"]), "net_profit"),
         ("Total Ad Spend", fmt_currency(k["total_ad_spend"]), None),
         ("Orders", fmt_number(k["orders"]), "orders"),
         ("Average Order Value", fmt_currency(k["aov"], 2), "aov"),

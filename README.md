@@ -33,8 +33,9 @@ recommendations. These three are taken verbatim from the bundled demo report:
 >   candidate to scale budget into.*
 > - *Meta Ads is underperforming at 2.6x ROAS, below the 3.9x paid-channel
 >   average -- a candidate for budget reallocation toward higher-return channels.*
-> - *Beauty is the most profitable category at 61.8% gross margin -- promoting it
->   more aggressively could lift blended profitability.*
+> - *Beauty has the highest gross margin at 61.8%, while Electronics earns the
+>   most gross profit ($94.9K) -- growing Beauty's volume could lift blended
+>   margin.*
 
 These sentences are generated dynamically from thresholds and comparisons, so
 the wording adapts to whatever the data actually shows.
@@ -96,7 +97,7 @@ PDF viewer.
 The pipeline is split into focused, independently runnable modules:
 
 ```
-ecommerce-report/
+ecommerce-analytics-report/
 ├── generate_data.py   # Realistic synthetic data generator (numpy, seed=42)
 ├── analytics.py       # KPI engine + auto-insight generator  ← the "brain"
 ├── build_dashboard.py # Interactive HTML dashboard (Plotly)
@@ -135,7 +136,8 @@ python build_dashboard.py   # rebuild only the dashboard
 
 ## 📊 What gets measured
 
-**Headline KPIs:** total revenue, gross profit, net profit (after ad spend),
+**Headline KPIs:** total revenue, gross profit, profit after ad spend (gross
+profit minus ad spend; shipping, returns and payment fees are not modelled),
 total ad spend, orders, average order value (AOV), new-customer rate, blended
 ROAS (total revenue ÷ total ad spend), paid-channel ROAS, and gross margin.
 
@@ -145,7 +147,8 @@ ROAS (total revenue ÷ total ad spend), paid-channel ROAS, and gross margin.
   change on the key metrics. KPI values cover the full period; the delta shown
   beside them is this half-over-half change (labelled "2nd vs 1st half").
 - **Channel performance** — revenue, orders, AOV and ROAS per channel
-  (Google Ads, Meta Ads, Organic Search, Email, Direct).
+  (Google Ads, Meta Ads, Organic Search, Email, Direct). Email's sending and
+  platform costs are modelled as spend, so it gets a ROAS like the ad channels.
 - **Category breakdown** — revenue, gross profit and margin per category.
 - **Geographic split** — revenue by country.
 - **Daily trend** — revenue, orders and a 7-day moving average.
@@ -208,5 +211,5 @@ types.
 
 ## 📄 License
 
-Provided as a portfolio / demonstration project. Feel free to adapt it for your
-own use.
+Released under the [MIT License](LICENSE). The bundled data is entirely
+synthetic.
